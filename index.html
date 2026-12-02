@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PiloAI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1220">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0a1220;--panel:#101b2e;--panel2:#16263f;--line:#223a5c;--text:#e8f3ff;--muted:#8fa9c9;--accent:#5cc8ff;--user:#17375e;
+--sans:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--mono:ui-monospace,Consolas,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:250px 1fr;height:100%}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:20px 18px 12px;font-weight:700;font-size:22px;color:var(--accent)}
+.new{margin:6px 14px 12px;padding:10px;border:1px solid var(--accent);border-radius:10px;color:var(--accent);font-weight:600}
+.new:hover{background:rgba(92,200,255,.12)}
+.list{flex:1;overflow:auto;padding:0 8px}
+.chat{display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+.chat:hover{background:var(--panel2)}
+.chat.on{background:var(--panel2);color:var(--text)}
+.chat b{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat i{font-style:normal;opacity:0;padding:0 4px}
+.chat:hover i{opacity:1}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.top .burger{display:none;font-size:22px}
+.chip{font-size:13px;color:var(--accent);background:var(--panel);border:1px solid var(--line);padding:5px 12px;border-radius:99px;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp{flex:1}
+.gear{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600}
+.gear:hover{border-color:var(--accent)}
+.feed{flex:1;overflow:auto;padding:24px 18px 10px;display:flex}
+.wrap{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.wrap.center{justify-content:center;align-items:center}
+.hello{font-size:clamp(30px,6vw,48px);font-weight:700;color:var(--accent);letter-spacing:.01em}
+.msg{line-height:1.6;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--user);padding:10px 15px;border-radius:16px 16px 4px 16px;max-width:85%;white-space:pre-wrap}
+.msg.err{color:#ffcf70}
+code{font-family:var(--mono);font-size:.88em;background:var(--panel2);padding:1px 6px;border-radius:5px}
+pre{position:relative;margin:10px 0;background:#070d18;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+pre code{background:none;padding:0;font-size:13px;line-height:1.5;white-space:pre}
+.cp{position:absolute;top:6px;right:8px;font-size:12px;color:var(--muted)}
+.cp:hover{color:var(--accent)}
+.dots::after{content:'▍';animation:bl 1s steps(2) infinite;color:var(--accent)}
+@keyframes bl{50%{opacity:0}}
+.bar{padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+.box{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 16px}
+.box:focus-within{border-color:var(--accent)}
+.box textarea{flex:1;background:none;border:0;resize:none;outline:0;max-height:180px;padding:8px 0;line-height:1.4}
+.send{background:var(--accent);color:#06233a;font-weight:700;padding:10px 18px;border-radius:11px}
+.send.stop{background:#bfe9ff}
+.set{position:fixed;top:0;right:0;bottom:0;width:min(430px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .25s;z-index:20;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.set.open{transform:none}
+.set header{display:flex;align-items:center;padding:16px 18px 10px;font-weight:700;font-size:20px}
+.set header button{margin-left:auto;font-size:24px;color:var(--muted)}
+.tabs{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{padding:7px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;white-space:nowrap;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#06233a;border-color:var(--accent);font-weight:700}
+.tab{display:none;flex:1;overflow:auto;padding:16px 18px;flex-direction:column;gap:14px}
+.tab.on{display:flex}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}
+input[type=text],input[type=password],textarea.f{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%;font-size:14px}
+textarea.f{min-height:80px;resize:vertical}
+input[type=range]{accent-color:var(--accent)}
+.row{display:flex;justify-content:space-between;color:var(--text)}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--text)}
+.chk input{accent-color:var(--accent)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button,.mini{border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:13px;background:var(--panel2)}
+.btns button:hover,.mini:hover{border-color:var(--accent)}
+.btns .main2{background:var(--accent);color:#06233a;border-color:var(--accent);font-weight:700}
+.hint{font-size:13px;color:var(--muted);line-height:1.5;margin:0}
+.hint a{color:var(--accent)}
+.prov{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.prov.on{border-color:var(--accent);background:var(--panel2)}
+.ph{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:11px 13px}
+.ph span{font-size:13px;color:var(--muted);font-weight:500}
+.pb{padding:0 13px 13px;display:flex;flex-direction:column;gap:10px}
+.ex{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);padding:6px 0}
+.ex span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:15;display:none}
+.veil.on{display:block}
+@media(max-width:760px){
+ .app{grid-template-columns:1fr}
+ .side{position:fixed;inset:0 auto 0 0;width:260px;z-index:16;transform:translateX(-100%);transition:transform .25s;padding-top:env(safe-area-inset-top,0px)}
+ .side.open{transform:none}
+ .top{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+ .top .burger{display:block}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="side" id="side">
+  <div class="brand">PiloAI</div>
+  <button class="new" id="newChat">+ Новый чат</button>
+  <div class="list" id="list"></div>
+ </aside>
+ <main class="main">
+  <div class="top">
+   <button class="burger" id="burger" aria-label="Чаты">☰</button>
+   <span class="chip" id="chip"></span>
+   <span class="sp"></span>
+   <button class="gear" id="gear" aria-label="Настройки" title="Настройки"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
+  <div class="feed" id="feed"><div class="wrap" id="wrap"></div></div>
+  <div class="bar"><div class="box">
+   <textarea id="inp" rows="1" placeholder="Введите текст"></textarea>
+   <button class="send" id="send">Отправить</button>
+  </div></div>
+ </main>
+</div>
+<div class="veil" id="veil"></div>
+
+<aside class="set" id="set">
+ <header>Настройки <button id="closeSet" aria-label="Закрыть">×</button></header>
+ <nav class="tabs" id="tabs">
+  <button data-t="nets" class="on">Нейросети</button>
+  <button data-t="own">Своя нейросеть</button>
+  <button data-t="train">Обучение</button>
+  <button data-t="code">Код</button>
+  <button data-t="params">Параметры</button>
+ </nav>
+
+ <section class="tab on" id="t-nets">
+  <p class="hint">Выбери нейросеть, вставь бесплатный ключ (ссылка внутри) — и пиши. Ключ хранится только в твоём браузере.</p>
+  <div id="provList"></div>
+  <label class="chk"><input type="checkbox" id="auto"> Если лимит кончился, переключаться на другую нейросеть, где есть ключ</label>
+ </section>
+
+ <section class="tab" id="t-own">
+  <p class="hint">Сюда подключается модель, которую ты обучил сам (по умолчанию через Ollama на твоём компьютере).</p>
+  <label>Название модели
+   <input type="text" id="ownModel" placeholder="piloai">
+  </label>
+  <details>
+   <summary class="hint">Другой адрес сервера</summary>
+   <label style="margin-top:10px">Адрес
+    <input type="text" id="ownBase">
+   </label>
+   <label style="margin-top:10px">Ключ (если нужен)
+    <input type="password" id="ownKey">
+   </label>
+  </details>
+  <div class="btns"><button class="main2" id="useOwn">Использовать мою нейросеть</button></div>
+  <p class="hint">Ollama нужно запустить с <code>OLLAMA_ORIGINS=*</code>, иначе браузер заблокирует запросы.</p>
+ </section>
+
+ <section class="tab" id="t-train">
+  <p class="hint">Собери примеры «вопрос → ответ», скачай файл и обучи модель по вкладке «Код». Для заметного эффекта нужно от 500 примеров.</p>
+  <label>Вопрос<textarea class="f" id="tq"></textarea></label>
+  <label>Как должна ответить твоя нейросеть<textarea class="f" id="ta"></textarea></label>
+  <div class="btns">
+   <button class="main2" id="addEx">Добавить пример</button>
+   <button id="fromChat">Взять из текущего чата</button>
+  </div>
+  <div class="row"><span>Примеров: <b id="cnt">0</b></span>
+   <span class="btns"><button id="dl">Скачать dataset.jsonl</button><button id="clr">Очистить</button></span></div>
+  <div id="exList"></div>
+ </section>
+
+ <section class="tab" id="t-code">
+  <p class="hint">1. Открой <a href="https://colab.research.google.com" target="_blank" rel="noopener">Google Colab</a>, включи GPU (Среда выполнения → Сменить тип → T4). 2. Загрузи dataset.jsonl. 3. Вставь код и запусти.</p>
+  <div id="codeA"></div>
+  <p class="hint">Потом подключи результат к Ollama. Unsloth кладёт готовый Modelfile в ту же папку, его можно использовать.</p>
+  <div id="codeB"></div>
+ </section>
+
+ <section class="tab" id="t-params">
+  <label>Системный промпт (характер и правила ИИ)
+   <textarea class="f" id="sys" style="min-height:110px"></textarea>
+  </label>
+  <label><span class="row"><span>Температура</span><span id="tv"></span></span>
+   <input type="range" id="temp" min="0" max="2" step="0.1">
+  </label>
+  <label><span class="row"><span>Top P</span><span id="pv"></span></span>
+   <input type="range" id="topp" min="0" max="1" step="0.05">
+  </label>
+  <label>Макс. длина ответа (токены)
+   <input type="text" id="maxt" inputmode="numeric">
+  </label>
+  <label>Сколько прошлых сообщений помнить
+   <input type="text" id="hist" inputmode="numeric">
+  </label>
+  <label class="chk"><input type="checkbox" id="stream"> Печатать ответ по мере генерации</label>
+  <div class="btns">
+   <button id="exp">Экспорт чатов</button>
+   <button id="imp">Импорт</button>
+   <button id="reset">Сбросить настройки</button>
+  </div>
+ </section>
+</aside>
+<input type="file" id="file" accept="application/json" hidden>
+
+<script>
+const PROV={
+ pollinations:{n:'Pollinations (без ключа)',d:'Работает сразу, без регистрации · один раз в несколько секунд, может отказать',base:'https://text.pollinations.ai/openai',model:'openai',key:0},
+ google:{n:'Gemini (Google AI Studio)',d:'Бесплатно с лимитами · умная',base:'https://generativelanguage.googleapis.com/v1beta/openai',model:'gemini-2.5-flash',key:1,url:'https://aistudio.google.com/apikey'},
+ groq:{n:'Groq',d:'Бесплатно с лимитами · очень быстрая',base:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile',key:1,url:'https://console.groq.com/keys'},
+ openrouter:{n:'OpenRouter',d:'Много бесплатных моделей (с пометкой :free)',base:'https://openrouter.ai/api/v1',model:'deepseek/deepseek-chat-v3-0324:free',key:1,url:'https://openrouter.ai/keys'},
+ cerebras:{n:'Cerebras',d:'Бесплатно с лимитами · быстрая',base:'https://api.cerebras.ai/v1',model:'llama-3.3-70b',key:1,url:'https://cloud.cerebras.ai'},
+ mistral:{n:'Mistral',d:'Бесплатный тариф для экспериментов',base:'https://api.mistral.ai/v1',model:'mistral-small-latest',key:1,url:'https://console.mistral.ai/api-keys'},
+ ollama:{n:'Ollama (на твоём ПК)',d:'Без лимитов и без ключа · нужна установка',base:'http://localhost:11434/v1',model:'qwen2.5:7b',key:0,local:1},
+ lmstudio:{n:'LM Studio (на твоём ПК)',d:'Без лимитов и без ключа · нужна установка',base:'http://localhost:1234/v1',model:'',key:0,local:1}
+};
+const DEF={provider:'pollinations',keys:{},models:{},own:{base:'http://localhost:11434/v1',key:'',model:'piloai'},auto:true,
+ sys:'Ты умный и честный помощник. Отвечай по-русски, коротко и по делу.',temp:0.7,topp:1,maxt:2048,hist:20,stream:true};
+const CODE_A=`!pip install unsloth
+
+from unsloth import FastLanguageModel
+from datasets import load_dataset
+from trl import SFTTrainer, SFTConfig
+
+# 1. Готовая модель, которая уже знает язык
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name="unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+    max_seq_length=2048,
+    load_in_4bit=True,
+)
+
+# 2. Лёгкий слой обучения (LoRA)
+model = FastLanguageModel.get_peft_model(
+    model, r=16, lora_alpha=16,
+    target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"],
+)
+
+# 3. Твой датасет
+ds = load_dataset("json", data_files="dataset.jsonl", split="train")
+ds = ds.map(lambda ex: {"text": tokenizer.apply_chat_template(ex["messages"], tokenize=False)})
+
+# 4. Обучение
+trainer = SFTTrainer(
+    model=model, tokenizer=tokenizer, train_dataset=ds,
+    args=SFTConfig(
+        dataset_text_field="text", max_seq_length=2048,
+        per_device_train_batch_size=2, gradient_accumulation_steps=4,
+        num_train_epochs=3, learning_rate=2e-4,
+        logging_steps=5, output_dir="out",
+    ),
+)
+trainer.train()
+
+# 5. Сохранение для Ollama
+model.save_pretrained_gguf("piloai", tokenizer, quantization_method="q4_k_m")`;
+const CODE_B=`# Modelfile (текстовый файл рядом с .gguf)
+FROM ./unsloth.Q4_K_M.gguf
+
+# В терминале:
+ollama create piloai -f Modelfile
+ollama run piloai`;
+
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const sv=load('ai_settings',{});
+let S={...DEF,...sv,keys:{...(sv.keys||{})},models:{...(sv.models||{})},own:{...DEF.own,...(sv.own||{})}};
+if(S.provider!=='own'&&!PROV[S.provider])S.provider='pollinations';
+let chats=load('ai_chats',[]),cur=load('ai_cur',null),data=load('ai_data',[]),ctrl=null;
+const saveS=()=>save('ai_settings',S);
+
+function cfg(id){
+ if(id==='own')return{name:'Своя нейросеть',base:S.own.base,key:S.own.key,model:S.own.model};
+ const p=PROV[id];return{name:p.n,base:p.base,key:S.keys[id]||'',model:S.models[id]||p.model};
+}
+const usable=id=>id==='own'||!PROV[id].key||!!(S.keys[id]||'').trim();
+
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const inline=t=>esc(t).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+function md(t){
+ return t.split('```').map((p,i)=>{
+  if(i%2===0)return inline(p);
+  const nl=p.indexOf('\n');
+  return '<pre><button class="cp">копировать</button><code>'+esc(nl>=0?p.slice(nl+1):'')+'</code></pre>';
+ }).join('');
+}
+const getChat=()=>chats.find(c=>c.id===cur);
+const persist=()=>{save('ai_chats',chats);save('ai_cur',cur)};
+function newChat(){const c={id:Date.now().toString(36),title:'Новый чат',msgs:[]};chats.unshift(c);cur=c.id;persist();render()}
+function closeSide(){$('side').classList.remove('open');if(!$('set').classList.contains('open'))$('veil').classList.remove('on')}
+function renderList(){
+ $('list').innerHTML='';
+ chats.forEach(c=>{
+  const d=document.createElement('div');d.className='chat'+(c.id===cur?' on':'');
+  d.innerHTML='<b>'+esc(c.title)+'</b><i title="Удалить">✕</i>';
+  d.onclick=e=>{
+   if(e.target.tagName==='I'){chats=chats.filter(x=>x.id!==c.id);if(cur===c.id)cur=chats[0]?.id||null;if(!cur)return newChat();persist();return render()}
+   cur=c.id;persist();render();closeSide();
+  };
+  $('list').appendChild(d);
+ });
+}
+function chip(){const c=cfg(S.provider);$('chip').textContent=c.name+(c.model?' · '+c.model:'')}
+function render(){
+ if(!cur||!getChat())return newChat();
+ renderList();chip();
+ const w=$('wrap'),c=getChat();w.innerHTML='';
+ w.classList.toggle('center',!c.msgs.length);
+ if(!c.msgs.length)w.innerHTML='<div class="hello">PiloAI</div>';
+ else c.msgs.forEach(m=>{
+  const d=document.createElement('div');
+  d.className='msg '+(m.role==='user'?'user':'ai')+(m.err?' err':'');
+  if(m.role==='user')d.textContent=m.content;else d.innerHTML=md(m.content);
+  w.appendChild(d);
+ });
+ $('feed').scrollTop=$('feed').scrollHeight;
+}
+document.addEventListener('click',e=>{
+ if(e.target.classList.contains('cp')){
+  navigator.clipboard?.writeText(e.target.nextElementSibling.textContent);
+  e.target.textContent='скопировано';setTimeout(()=>e.target.textContent='копировать',1200);
+ }
+});
+
+async function ask(id,messages,signal,onText){
+ const c=cfg(id);
+ const body={model:c.model,messages,temperature:+S.temp,top_p:+S.topp,stream:!!S.stream};
+ if(+S.maxt>0)body.max_tokens=+S.maxt;
+ const h={'Content-Type':'application/json'};if(c.key)h.Authorization='Bearer '+c.key;
+ let r;
+ try{r=await fetch(c.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify(body),signal})}
+ catch(e){if(e.name==='AbortError')throw e;throw new Error('Не удалось подключиться: '+c.name+'. Проверь интернет'+(PROV[id]&&PROV[id].local?', запущена ли программа и OLLAMA_ORIGINS=*.':'.'))}
+ if(!r.ok){const t=await r.text().catch(()=>'');throw new Error('Ошибка '+r.status+' · '+c.name+(r.status===401||r.status===403?' (проверь ключ)':r.status===429?' (кончился лимит)':'')+'. '+t.slice(0,200))}
+ if(!body.stream){const j=await r.json();const t=j.choices?.[0]?.message?.content||'';onText(t);return t}
+ const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='';
+ while(true){
+  const {done,value}=await rd.read();if(done)break;
+  buf+=dec.decode(value,{stream:true});
+  const lines=buf.split('\n');buf=lines.pop();
+  for(const l of lines){
+   const s=l.trim();if(!s.startsWith('data:'))continue;
+   const p=s.slice(5).trim();if(p==='[DONE]')continue;
+   try{const dl=JSON.parse(p).choices?.[0]?.delta?.content;if(dl){full+=dl;onText(full)}}catch(e){}
+  }
+ }
+ return full;
+}
+async function send(){
+ if(ctrl){ctrl.abort();return}
+ const text=$('inp').value.trim();if(!text)return;
+ const ids=[S.provider].filter(usable);
+ if(S.auto)Object.keys(PROV).forEach(id=>{if(id!==S.provider&&PROV[id].key&&usable(id))ids.push(id)});
+ if(!ids.includes('pollinations'))ids.push('pollinations');
+ const c=getChat();
+ $('inp').value='';autosize();
+ c.msgs.push({role:'user',content:text});
+ if(c.title==='Новый чат')c.title=text.slice(0,40);
+ const ai={role:'assistant',content:''};
+ c.msgs.push(ai);persist();render();
+ const el=$('wrap').lastChild;el.classList.add('dots');setBtn(true);
+ const hist=c.msgs.slice(0,-1).slice(-Math.max(1,+S.hist||20)).filter(m=>!m.err).map(m=>({role:m.role,content:m.content}));
+ const messages=(S.sys?[{role:'system',content:S.sys}]:[]).concat(hist);
+ ctrl=new AbortController();
+ let lastErr=null,ok=false;
+ for(const id of ids){
+  try{
+   const t=await ask(id,messages,ctrl.signal,t=>{ai.content=t;el.innerHTML=md(t);$('feed').scrollTop=$('feed').scrollHeight});
+   ai.content=t||'(пустой ответ)';ok=true;break;
+  }catch(e){
+   if(e.name==='AbortError'){ai.content=ai.content||'(остановлено)';ok=true;break}
+   lastErr=e;ai.content='';
+  }
+ }
+ if(!ok){ai.err=true;ai.content=lastErr?lastErr.message:'Ошибка'}
+ ctrl=null;setBtn(false);persist();render();
+}
+const setBtn=on=>{const b=$('send');b.textContent=on?'Стоп':'Отправить';b.classList.toggle('stop',on)};
+function autosize(){const t=$('inp');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,180)+'px'}
+
+/* ---------- настройки ---------- */
+function tab(t){
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+}
+function openSet(t){if(t)tab(t);$('set').classList.add('open');$('veil').classList.add('on')}
+function closeSet(){$('set').classList.remove('open');$('side').classList.remove('open');$('veil').classList.remove('on')}
+$('tabs').onclick=e=>{if(e.target.dataset.t)tab(e.target.dataset.t)};
+$('gear').onclick=()=>openSet();$('closeSet').onclick=closeSet;$('veil').onclick=closeSet;
+$('burger').onclick=()=>{$('side').classList.add('open');$('veil').classList.add('on')};
+
+function renderNets(){
+ const box=$('provList');box.innerHTML='';
+ for(const [id,p] of Object.entries(PROV)){
+  const on=S.provider===id;
+  const d=document.createElement('div');d.className='prov'+(on?' on':'');
+  d.innerHTML='<button class="ph" data-id="'+id+'"><b>'+p.n+(on?' ✓':'')+'</b><span>'+p.d+'</span></button>';
+  if(on){
+   const b=document.createElement('div');b.className='pb';
+   b.innerHTML='<label>Модель<input type="text" id="pm" list="models" value="'+esc(S.models[id]||p.model)+'"><datalist id="models"></datalist></label>'
+    +(p.key?'<label>API-ключ<input type="password" id="pk" value="'+esc(S.keys[id]||'')+'" placeholder="вставь ключ"></label><a class="hint" href="'+p.url+'" target="_blank" rel="noopener">Получить бесплатный ключ</a>':'')
+    +'<div class="btns"><button id="lm">Показать список моделей</button></div>';
+   d.appendChild(b);
+  }
+  box.appendChild(d);
+ }
+}
+$('provList').addEventListener('click',async e=>{
+ const ph=e.target.closest('.ph');
+ if(ph){S.provider=ph.dataset.id;saveS();renderNets();chip();return}
+ if(e.target.id==='lm'){
+  const b=e.target,c=cfg(S.provider);b.textContent='Загружаю…';
+  try{
+   const h={};if(c.key)h.Authorization='Bearer '+c.key;
+   const j=await (await fetch(c.base.replace(/\/+$/,'')+'/models',{headers:h})).json();
+   const ids=(j.data||j.models||[]).map(m=>(m.id||m.name||'').replace(/^models\//,'')).filter(Boolean);
+   $('models').innerHTML=ids.map(i=>'<option value="'+esc(i)+'">').join('');
+   b.textContent='Найдено: '+ids.length+'. Нажми на поле «Модель»';
+  }catch(err){b.textContent='Не вышло. Проверь ключ'}
+ }
+});
+$('provList').addEventListener('input',e=>{
+ if(e.target.id==='pm')S.models[S.provider]=e.target.value.trim();
+ if(e.target.id==='pk')S.keys[S.provider]=e.target.value.trim();
+ saveS();chip();
+});
+$('auto').onchange=()=>{S.auto=$('auto').checked;saveS()};
+
+['ownModel','ownBase','ownKey'].forEach(id=>$(id).addEventListener('input',()=>{
+ S.own={model:$('ownModel').value.trim(),base:$('ownBase').value.trim(),key:$('ownKey').value.trim()};saveS();chip();
+}));
+$('useOwn').onclick=()=>{S.provider='own';saveS();chip();renderNets();$('useOwn').textContent='Выбрано ✓';setTimeout(()=>$('useOwn').textContent='Использовать мою нейросеть',1500)};
+
+function renderData(){
+ $('cnt').textContent=data.length;save('ai_data',data);
+ $('exList').innerHTML='';
+ data.slice().reverse().slice(0,30).forEach(x=>{
+  const i=data.indexOf(x);const d=document.createElement('div');d.className='ex';
+  d.innerHTML='<span>'+esc(x.q)+' → '+esc(x.a)+'</span><button class="mini" data-i="'+i+'">✕</button>';
+  $('exList').appendChild(d);
+ });
+}
+$('exList').onclick=e=>{if(e.target.dataset.i){data.splice(+e.target.dataset.i,1);renderData()}};
+$('addEx').onclick=()=>{
+ const q=$('tq').value.trim(),a=$('ta').value.trim();if(!q||!a)return;
+ data.push({q,a});$('tq').value='';$('ta').value='';renderData();
+};
+$('fromChat').onclick=()=>{
+ const m=getChat().msgs;let n=0;
+ for(let i=0;i<m.length-1;i++)if(m[i].role==='user'&&m[i+1].role==='assistant'&&!m[i+1].err&&m[i+1].content){data.push({q:m[i].content,a:m[i+1].content});n++}
+ renderData();$('fromChat').textContent='Добавлено: '+n;setTimeout(()=>$('fromChat').textContent='Взять из текущего чата',1500);
+};
+$('dl').onclick=()=>{
+ const t=data.map(x=>JSON.stringify({messages:[{role:'user',content:x.q},{role:'assistant',content:x.a}]})).join('\n');
+ dlFile('dataset.jsonl',t,'application/jsonl');
+};
+$('clr').onclick=()=>{if(data.length&&confirm('Удалить все примеры?')){data=[];renderData()}};
+function dlFile(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+
+function codeBlock(box,text){
+ box.innerHTML='<pre><button class="cp">копировать</button><code></code></pre>';
+ box.querySelector('code').textContent=text;
+}
+function fillSet(){
+ $('auto').checked=S.auto;
+ $('ownModel').value=S.own.model;$('ownBase').value=S.own.base;$('ownKey').value=S.own.key;
+ $('sys').value=S.sys;$('temp').value=S.temp;$('topp').value=S.topp;$('maxt').value=S.maxt;$('hist').value=S.hist;$('stream').checked=S.stream;
+ $('tv').textContent=S.temp;$('pv').textContent=S.topp;
+ renderNets();renderData();codeBlock($('codeA'),CODE_A);codeBlock($('codeB'),CODE_B);
+}
+$('t-params').addEventListener('input',()=>{
+ S={...S,sys:$('sys').value,temp:+$('temp').value,topp:+$('topp').value,maxt:+$('maxt').value||0,hist:+$('hist').value||20,stream:$('stream').checked};
+ $('tv').textContent=S.temp;$('pv').textContent=S.topp;saveS();
+});
+$('reset').onclick=()=>{if(confirm('Сбросить настройки (ключи тоже)?')){S={...DEF,keys:{},models:{},own:{...DEF.own}};saveS();fillSet();chip()}};
+$('exp').onclick=()=>dlFile('chats.json',JSON.stringify(chats,null,1),'application/json');
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ try{const j=JSON.parse(await e.target.files[0].text());if(Array.isArray(j)){chats=j.concat(chats);cur=chats[0]?.id;persist();render()}}catch(err){alert('Не получилось прочитать файл')}
+};
+$('newChat').onclick=()=>{newChat();closeSide()};
+$('send').onclick=send;
+$('inp').addEventListener('input',autosize);
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();send()}});
+fillSet();render();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
